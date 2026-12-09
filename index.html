@@ -1,0 +1,534 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TXT Reader</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f3f3;
+    color: #222;
+}
+
+header {
+    background: #252525;
+    color: white;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    border: none;
+    padding: 9px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #444;
+    color: white;
+}
+
+button:hover {
+    background: #666;
+}
+
+.toolbar {
+    background: white;
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #ddd;
+}
+
+.toolbar button {
+    background: #e5e5e5;
+    color: #222;
+}
+
+.toolbar input[type="file"] {
+    max-width: 180px;
+}
+
+#fontSize {
+    width: 110px;
+}
+
+#layout {
+    display: flex;
+    height: calc(100dvh - 110px);
+}
+
+#sidebar {
+    width: 260px;
+    min-width: 200px;
+    background: white;
+    border-right: 1px solid #ddd;
+    overflow-y: auto;
+    padding: 12px;
+}
+
+#sidebar h3 {
+    font-size: 16px;
+    margin-top: 5px;
+}
+
+.chapter {
+    display: block;
+    width: 100%;
+    background: transparent;
+    color: #333;
+    text-align: left;
+    margin: 3px 0;
+    padding: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.chapter:hover {
+    background: #eee;
+}
+
+.chapter.active {
+    background: #dce9ff;
+    color: #174b9b;
+    font-weight: bold;
+}
+
+#main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    scroll-behavior: auto;
+    padding: 25px;
+}
+
+#reading {
+    max-width: 900px;
+    margin: auto;
+    font-size: 18px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chapter-content {
+    margin-bottom: 45px;
+    scroll-margin-top: 20px;
+}
+
+.chapter-title {
+    font-size: 1.35em;
+    font-weight: bold;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+#status {
+    color: #777;
+    font-size: 12px;
+    margin-left: auto;
+}
+
+#menuButton {
+    display: none;
+}
+
+@media(max-width: 650px) {
+    #sidebar {
+        position: fixed;
+        z-index: 10;
+        top: 110px;
+        bottom: 0;
+        left: -270px;
+        width: 260px;
+        transition: left 0.2s;
+        box-shadow: 3px 0 10px #0002;
+    }
+
+    #sidebar.open {
+        left: 0;
+    }
+
+    #menuButton {
+        display: inline-block;
+    }
+
+    #main {
+        padding: 16px;
+    }
+
+    #reading {
+        font-size: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <button id="menuButton" onclick="toggleMenu()">☰</button>
+    <h2>TXT Reader</h2>
+    <span id="status">Ready</span>
+</header>
+
+<div class="toolbar">
+
+    <input type="file" id="fileInput" accept=".txt">
+
+    <button onclick="changeFont(-1)">A−</button>
+    <button onclick="changeFont(1)">A+</button>
+
+    <input type="range" id="fontSize"
+        min="12" max="36" value="18"
+        oninput="setFont(this.value)">
+
+    <button onclick="resetPosition()">Reset Position</button>
+
+</div>
+
+<div id="layout">
+
+    <aside id="sidebar">
+        <h3>Chapters</h3>
+        <div id="chapterList"></div>
+    </aside>
+
+    <main id="main">
+        <div id="reading">
+            <p>Open a TXT file to start reading.</p>
+        </div>
+    </main>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "txt_reader_data";
+
+let chapters = [];
+let currentText = "";
+let currentFile = "";
+let fontSize = 18;
+let saveTimer = null;
+
+const main = document.getElementById("main");
+const reading = document.getElementById("reading");
+const chapterList = document.getElementById("chapterList");
+const statusText = document.getElementById("status");
+
+// Load saved data
+
+function loadSavedData() {
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) return;
+
+    try {
+        const data = JSON.parse(saved);
+
+        currentText = data.text || "";
+        currentFile = data.fileName || "";
+        fontSize = data.fontSize || 18;
+
+        document.getElementById("fontSize").value = fontSize;
+
+        if (currentText) {
+            renderText();
+
+            requestAnimationFrame(() => {
+                main.scrollTop = data.scrollTop || 0;
+                updateActiveChapter();
+            });
+        }
+
+    } catch (error) {
+        console.error("Could not restore saved data.", error);
+    }
+}
+
+// Save everything
+
+function saveData() {
+
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            text: currentText,
+            fileName: currentFile,
+            scrollTop: main.scrollTop,
+            fontSize: fontSize
+        }));
+
+        statusText.textContent = "Saved";
+
+    } catch (error) {
+        statusText.textContent = "Save failed";
+        console.error(error);
+    }
+}
+
+// Debounced saving
+
+function scheduleSave() {
+
+    statusText.textContent = "Saving...";
+
+    clearTimeout(saveTimer);
+
+    saveTimer = setTimeout(saveData, 300);
+}
+
+// Read TXT file
+
+document.getElementById("fileInput").addEventListener(
+    "change",
+    function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+
+            currentText = e.target.result;
+            currentFile = file.name;
+
+            main.scrollTop = 0;
+
+            renderText();
+            saveData();
+
+        };
+
+        reader.readAsText(file, "UTF-8");
+    }
+);
+
+// Detect 🌟 chapter markers
+
+function detectChapters(text) {
+
+    const lines = text.split(/\r?\n/);
+
+    const result = [];
+
+    let current = null;
+
+    lines.forEach((line, index) => {
+
+        const match = line.match(/^\s*🌟+/u);
+
+        if (match) {
+
+            if (current) {
+                current.end = index;
+                result.push(current);
+            }
+
+            const title = line
+                .replace(/^\s*🌟+/u, "")
+                .replace(/^#+\s*/, "")
+                .trim();
+
+            current = {
+                title: title || "Untitled Chapter",
+                start: index,
+                end: lines.length,
+                lines: [line]
+            };
+
+        } else if (current) {
+
+            current.lines.push(line);
+
+        } else {
+
+            if (!result.length) {
+                current = {
+                    title: "Introduction",
+                    start: 0,
+                    end: lines.length,
+                    lines: [line]
+                };
+            } else {
+                current.lines.push(line);
+            }
+
+        }
+
+    });
+
+    if (current) {
+        result.push(current);
+    }
+
+    return result;
+}
+
+// Render text and chapters
+
+function renderText() {
+
+    chapters = detectChapters(currentText);
+
+    reading.innerHTML = "";
+    chapterList.innerHTML = "";
+
+    chapters.forEach((chapter, index) => {
+
+        const section = document.createElement("section");
+
+        section.className = "chapter-content";
+        section.id = "chapter-" + index;
+
+        const title = document.createElement("div");
+
+        title.className = "chapter-title";
+        title.textContent = chapter.title;
+
+        const content = document.createElement("div");
+
+        content.textContent = chapter.lines.join("\n");
+        content.style.whiteSpace = "pre-wrap";
+
+        section.appendChild(title);
+        section.appendChild(content);
+
+        reading.appendChild(section);
+
+        const button = document.createElement("button");
+
+        button.className = "chapter";
+        button.textContent = chapter.title;
+
+        button.onclick = function() {
+
+            section.scrollIntoView({
+                behavior: "auto",
+                block: "start"
+            });
+
+            if (window.innerWidth <= 650) {
+                toggleMenu();
+            }
+
+            updateActiveChapter();
+            saveData();
+        };
+
+        chapterList.appendChild(button);
+
+    });
+
+    reading.style.fontSize = fontSize + "px";
+
+    statusText.textContent =
+        chapters.length + " Chapters";
+}
+
+// Update active chapter in sidebar
+
+function updateActiveChapter() {
+
+    const buttons = chapterList.querySelectorAll(".chapter");
+
+    let activeIndex = 0;
+
+    chapters.forEach((chapter, index) => {
+
+        const section = document.getElementById("chapter-" + index);
+
+        if (section &&
+            section.getBoundingClientRect().top < 150) {
+            activeIndex = index;
+        }
+
+    });
+
+    buttons.forEach((button, index) => {
+        button.classList.toggle("active", index === activeIndex);
+    });
+}
+
+// Save reading position while scrolling
+
+main.addEventListener("scroll", function() {
+
+    updateActiveChapter();
+    scheduleSave();
+
+});
+
+// Font size
+
+function setFont(size) {
+
+    fontSize = Number(size);
+
+    reading.style.fontSize = fontSize + "px";
+
+    scheduleSave();
+}
+
+function changeFont(amount) {
+
+    fontSize = Math.min(36, Math.max(12, fontSize + amount));
+
+    document.getElementById("fontSize").value = fontSize;
+
+    setFont(fontSize);
+}
+
+// Reset reading position
+
+function resetPosition() {
+
+    main.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+    scheduleSave();
+}
+
+// Mobile menu
+
+function toggleMenu() {
+
+    document.getElementById("sidebar")
+        .classList.toggle("open");
+}
+
+// Restore previous session
+
+loadSavedData();
+
+</script>
+
+</body>
+</html>
