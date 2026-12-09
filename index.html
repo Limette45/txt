@@ -12,45 +12,47 @@
 
 body {
     margin: 0;
-    background: #17191e;
-    color: #e8e8e8;
+    background: #ffffff;
+    color: #000000;
     font-family: Arial, sans-serif;
 }
 
 header {
-    background: #222630;
+    background: #ffffff;
     padding: 15px;
-    border-bottom: 1px solid #3a3e49;
+    border-bottom: 1px solid #cccccc;
 }
 
 header h1 {
     margin: 0;
     font-size: 21px;
+    color: #000000;
 }
 
 .page-tabs {
     display: flex;
     gap: 8px;
     padding: 12px;
-    background: #1d2028;
-    border-bottom: 1px solid #393d48;
+    background: #f5f5f5;
+    border-bottom: 1px solid #cccccc;
 }
 
 .page-tab {
     flex: 1;
     padding: 11px 5px;
-    border: 1px solid #454a57;
+    border: 1px solid #bbbbbb;
     border-radius: 6px;
-    background: #292e39;
-    color: #ddd;
+    background: #eeeeee;
+    color: #000000;
     cursor: pointer;
     font-size: 14px;
 }
 
 .page-tab.active {
-    background: #536b9d;
-    border-color: #718fc8;
-    color: white;
+    background: #d5d5d5;
+    border-color: #777777;
+    color: #000000;
+    font-weight: bold;
 }
 
 .toolbar {
@@ -59,24 +61,24 @@ header h1 {
     align-items: center;
     gap: 8px;
     padding: 12px;
-    background: #222630;
-    border-bottom: 1px solid #393d48;
+    background: #ffffff;
+    border-bottom: 1px solid #cccccc;
 }
 
 button,
 .file-label {
     padding: 8px 12px;
-    border: 1px solid #505665;
+    border: 1px solid #aaaaaa;
     border-radius: 5px;
-    background: #343a48;
-    color: white;
+    background: #eeeeee;
+    color: #000000;
     cursor: pointer;
     font-size: 13px;
 }
 
 button:hover,
 .file-label:hover {
-    background: #46516a;
+    background: #dddddd;
 }
 
 input[type="file"] {
@@ -102,10 +104,10 @@ input[type="file"] {
 
 .status {
     padding: 8px 13px;
-    color: #aab2c2;
-    background: #1c1f26;
+    color: #444444;
+    background: #f7f7f7;
     font-size: 12px;
-    border-bottom: 1px solid #343844;
+    border-bottom: 1px solid #cccccc;
 }
 
 .layout {
@@ -118,15 +120,16 @@ input[type="file"] {
     width: 280px;
     flex-shrink: 0;
     overflow-y: auto;
-    background: #20242d;
-    border-right: 1px solid #393d48;
+    background: #f7f7f7;
+    border-right: 1px solid #cccccc;
 }
 
 .sidebar h2 {
     margin: 0;
     padding: 15px;
     font-size: 16px;
-    border-bottom: 1px solid #393d48;
+    color: #000000;
+    border-bottom: 1px solid #cccccc;
 }
 
 .chapter-list {
@@ -143,37 +146,42 @@ input[type="file"] {
     background: transparent;
     border: none;
     border-radius: 4px;
-    color: #d8dce5;
+    color: #000000;
     overflow-wrap: anywhere;
 }
 
 .chapter-item:hover {
-    background: #343b4b;
+    background: #e5e5e5;
 }
 
 .chapter-item.active {
-    background: #3e5278;
-    color: white;
+    background: #d5d5d5;
+    color: #000000;
+    font-weight: bold;
 }
 
 main {
     flex: 1;
     overflow-y: auto;
     padding: 25px;
+    background: #ffffff;
+    color: #000000;
     scroll-behavior: smooth;
 }
 
 #readerTitle {
     margin: 0 0 20px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #414653;
+    border-bottom: 1px solid #cccccc;
     font-size: 20px;
+    color: #000000;
     overflow-wrap: anywhere;
 }
 
 #readerContent {
     max-width: 1000px;
     margin: 0 auto;
+    color: #000000;
     line-height: 1.75;
     overflow-wrap: anywhere;
 }
@@ -186,18 +194,19 @@ main {
 .chapter-heading {
     margin: 0 0 15px;
     padding-bottom: 8px;
-    border-bottom: 1px solid #454b59;
-    color: #a9c4ff;
+    border-bottom: 1px solid #cccccc;
+    color: #000000;
     font-size: 1.15em;
 }
 
 .chapter-text {
+    color: #000000;
     white-space: pre-wrap;
     line-height: 1.75;
 }
 
 .empty-message {
-    color: #9da5b5;
+    color: #777777;
     text-align: center;
     padding: 60px 15px;
 }
@@ -216,7 +225,7 @@ main {
         width: 85%;
         max-width: 300px;
         display: none;
-        box-shadow: 5px 0 15px #0008;
+        box-shadow: 5px 0 15px #0002;
     }
 
     .sidebar.open {
