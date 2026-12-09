@@ -612,6 +612,12 @@ document.getElementById("menuButton").addEventListener("click", () => {
 
 document.getElementById("resetPositionButton")
     .addEventListener("click", () => {
+        const confirmed = window.confirm(
+            "Are you sure you want to reset the reading position of this page?"
+        );
+
+        if (!confirmed) return;
+
         main.scrollTop = 0;
         pages[currentPage].scrollTop = 0;
         savePages();
