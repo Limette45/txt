@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8">そ
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TXT Chapter Reader</title>
 
@@ -304,6 +304,7 @@ main {
 
 <script>
 const STORAGE_KEY = "txt_reader_pages_v2";
+const CURRENT_PAGE_KEY = "txt_reader_current_page";
 
 const DEFAULT_PAGE = {
     text: "",
@@ -354,6 +355,19 @@ function loadSavedPages() {
                 };
             });
         }
+
+        const savedPage = Number(
+            localStorage.getItem(CURRENT_PAGE_KEY)
+        );
+
+        if (
+            Number.isInteger(savedPage) &&
+            savedPage >= 0 &&
+            savedPage < pages.length
+        ) {
+            currentPage = savedPage;
+        }
+
     } catch (error) {
         console.error("Could not load saved pages:", error);
     }
@@ -363,7 +377,7 @@ function savePages() {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
     } catch (error) {
-        console.error("Could not save pages:", error);
+        console.error("Could not save saved pages:", error);
         status.textContent = "Save failed. LocalStorage may be full.";
     }
 }
@@ -386,6 +400,8 @@ function switchPage(pageIndex) {
     saveCurrentPosition();
 
     currentPage = pageIndex;
+
+    localStorage.setItem(CURRENT_PAGE_KEY, currentPage);
 
     document.querySelectorAll(".page-tab").forEach((tab, index) => {
         tab.classList.toggle("active", index === currentPage);
@@ -645,9 +661,15 @@ main.addEventListener("scroll", () => {
 
 window.addEventListener("pagehide", () => {
     saveCurrentPosition();
+    localStorage.setItem(CURRENT_PAGE_KEY, currentPage);
 });
 
 loadSavedPages();
+
+document.querySelectorAll(".page-tab").forEach((tab, index) => {
+    tab.classList.toggle("active", index === currentPage);
+});
+
 renderPage();
 </script>
 
