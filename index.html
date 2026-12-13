@@ -12,6 +12,9 @@
 
 body {
     margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: #ffffff;
     color: #000000;
     font-family: Arial, sans-serif;
@@ -27,6 +30,18 @@ header h1 {
     margin: 0;
     font-size: 21px;
     color: #000000;
+}
+
+.header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#toolbarToggle {
+    font-size: 15px;
+    padding: 10px 14px;
 }
 
 .page-tabs {
@@ -112,16 +127,22 @@ input[type="file"] {
 
 .layout {
     display: flex;
-    height: calc(100vh - 190px);
-    min-height: 350px;
+    flex: 1;
+    min-height: 0;
+    height: auto;
 }
 
 .sidebar {
+    display: none;
     width: 280px;
     flex-shrink: 0;
     overflow-y: auto;
     background: #f7f7f7;
     border-right: 1px solid #cccccc;
+}
+
+.sidebar.open {
+    display: block;
 }
 
 .sidebar h2 {
@@ -254,7 +275,10 @@ main {
 <body>
 
 <header>
-    <h1>TXT Chapter Reader</h1>
+    <div class="header-top">
+        <h1>TXT Chapter Reader</h1>
+        <button id="toolbarToggle" aria-expanded="true">Hide Toolbar</button>
+    </div>
 </header>
 
 <div class="page-tabs">
@@ -270,7 +294,6 @@ main {
     </label>
 
     <button id="menuButton">🌟Chapters</button>
-    <button id="resetPositionButton">❌Reset Position</button>
 
     <div class="font-controls">
         <button id="decreaseFont">A-</button>
@@ -509,9 +532,7 @@ function renderChapters() {
                 });
             }
 
-            if (window.innerWidth <= 700) {
-                sidebar.classList.remove("open");
-            }
+            sidebar.classList.remove("open");
         });
 
         chapterList.appendChild(button);
@@ -622,22 +643,32 @@ document.querySelectorAll(".page-tab").forEach(tab => {
     });
 });
 
-document.getElementById("menuButton").addEventListener("click", () => {
+document.getElementById("menuButton").addEventListener("click", event => {
+    event.stopPropagation();
     sidebar.classList.toggle("open");
 });
 
-document.getElementById("resetPositionButton")
-    .addEventListener("click", () => {
-        const confirmed = window.confirm(
-            "Are you sure you want to reset the reading position of this page?"
-        );
+document.addEventListener("pointerdown", event => {
+    if (
+        sidebar.classList.contains("open") &&
+        !sidebar.contains(event.target) &&
+        !document.getElementById("menuButton").contains(event.target)
+    ) {
+        sidebar.classList.remove("open");
+    }
+});
 
-        if (!confirmed) return;
+const toolbarToggle = document.getElementById("toolbarToggle");
+const pageTabs = document.querySelector(".page-tabs");
+const toolbar = document.querySelector(".toolbar");
 
-        main.scrollTop = 0;
-        pages[currentPage].scrollTop = 0;
-        savePages();
-    });
+toolbarToggle.addEventListener("click", () => {
+    const willHide = pageTabs.style.display !== "none";
+    pageTabs.style.display = willHide ? "none" : "flex";
+    toolbar.style.display = willHide ? "none" : "flex";
+    toolbarToggle.textContent = willHide ? "Show Toolbar" : "Hide Toolbar";
+    toolbarToggle.setAttribute("aria-expanded", String(!willHide));
+});
 
 document.getElementById("decreaseFont")
     .addEventListener("click", () => {
