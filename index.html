@@ -72,12 +72,13 @@ header h1 {
 
 .toolbar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
-    padding: 12px;
+    padding: 8px 12px;
     background: #ffffff;
     border-bottom: 1px solid #cccccc;
+    min-width: 0;
 }
 
 button,
@@ -103,18 +104,37 @@ input[type="file"] {
 .font-controls {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
     margin-left: auto;
+    flex-shrink: 0;
 }
 
-.font-controls input {
-    width: 100px;
+.font-controls button,
+.toolbar-button,
+.file-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 9px;
+    white-space: nowrap;
 }
 
+.font-controls .font-label {
+    font-size: 14px;
+    font-weight: bold;
+    padding: 0 2px;
+}
+
+.toolbar-button,
+.file-label {
+    flex-shrink: 0;
+}
+
+.font-controls input,
 #fontValue {
-    min-width: 42px;
-    text-align: center;
-    font-size: 13px;
+    display: none;
 }
 
 .status {
@@ -258,11 +278,44 @@ main {
     }
 
     .font-controls {
-        margin-left: 0;
+        margin-left: auto;
     }
 
     .toolbar {
-        gap: 7px;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding: 7px 8px;
+    }
+
+    .toolbar-button,
+    .file-label,
+    .font-controls button {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 7px;
+        font-size: 12px;
+    }
+
+    .file-label {
+        font-size: 0;
+    }
+
+    .file-label::before {
+        content: "📂";
+        font-size: 17px;
+    }
+
+    #menuButton {
+        font-size: 0;
+    }
+
+    #menuButton::before {
+        content: "☰";
+        font-size: 19px;
+    }
+
+    .font-controls .font-label {
+        font-size: 13px;
     }
 
     .page-tab {
@@ -288,18 +341,16 @@ main {
 </div>
 
 <div class="toolbar">
-    <label class="file-label">
-        🔁Open TXT
+    <label class="file-label" title="Open TXT" aria-label="Open TXT">
         <input type="file" id="fileInput" accept=".txt,text/plain">
     </label>
 
-    <button id="menuButton">🌟Chapters</button>
+    <button id="menuButton" class="toolbar-button" title="Chapters" aria-label="Chapters"></button>
 
     <div class="font-controls">
-        <button id="decreaseFont">A-</button>
-        <input type="range" id="fontSlider" min="12" max="36" value="18">
-        <button id="increaseFont">A+</button>
-        <span id="fontValue">18px</span>
+        <span class="font-label">Aa</span>
+        <button id="decreaseFont" title="Decrease font size" aria-label="Decrease font size">−</button>
+        <button id="increaseFont" title="Increase font size" aria-label="Increase font size">+</button>
     </div>
 </div>
 
@@ -354,8 +405,7 @@ const readerContent = document.getElementById("readerContent");
 const chapterList = document.getElementById("chapterList");
 const status = document.getElementById("status");
 
-const fontSlider = document.getElementById("fontSlider");
-const fontValue = document.getElementById("fontValue");
+let currentFontSize = 18;
 
 function loadSavedPages() {
     try {
@@ -407,7 +457,7 @@ function savePages() {
 
 function saveCurrentPosition() {
     pages[currentPage].scrollTop = main.scrollTop;
-    pages[currentPage].fontSize = Number(fontSlider.value);
+    pages[currentPage].fontSize = currentFontSize;
     savePages();
 }
 
@@ -436,7 +486,7 @@ function switchPage(pageIndex) {
 function renderPage() {
     const page = pages[currentPage];
 
-    fontSlider.value = page.fontSize;
+    currentFontSize = page.fontSize;
     updateFontSize();
 
     readerTitle.textContent = page.fileName || "No file loaded";
@@ -585,21 +635,16 @@ function updateActiveChapter() {
 }
 
 function updateFontSize() {
-    const size = Number(fontSlider.value);
-
-    readerContent.style.fontSize = `${size}px`;
-    fontValue.textContent = `${size}px`;
-
-    pages[currentPage].fontSize = size;
+    readerContent.style.fontSize = `${currentFontSize}px`;
+    pages[currentPage].fontSize = currentFontSize;
 }
 
 function changeFontSize(amount) {
-    const nextSize = Math.min(
+    currentFontSize = Math.min(
         36,
-        Math.max(12, Number(fontSlider.value) + amount)
+        Math.max(12, currentFontSize + amount)
     );
 
-    fontSlider.value = nextSize;
     updateFontSize();
     savePages();
 }
@@ -679,11 +724,6 @@ document.getElementById("increaseFont")
     .addEventListener("click", () => {
         changeFontSize(1);
     });
-
-fontSlider.addEventListener("input", () => {
-    updateFontSize();
-    scheduleSave();
-});
 
 main.addEventListener("scroll", () => {
     scheduleSave();
