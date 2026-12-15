@@ -329,13 +329,14 @@ main {
     <button class="page-tab active" data-page="0">Page 1</button>
     <button class="page-tab" data-page="1">Page 2</button>
     <button class="page-tab" data-page="2">Page 3</button>
+    <button class="page-tab" data-page="3">Page 4</button>
 </div>
 
 <div class="toolbar">
+    <button id="menuButton" class="toolbar-button">🌟</button>
     <label class="file-label" title="Open TXT" aria-label="Open TXT">
         <input type="file" id="fileInput" accept=".txt,text/plain">
     </label>
-   <button id="menuButton" class="toolbar-button">🌟</button>
 
     <div class="font-controls">
         <span class="font-label">Aa</span>
@@ -378,6 +379,7 @@ const DEFAULT_PAGE = {
 };
 
 let pages = [
+    { ...DEFAULT_PAGE },
     { ...DEFAULT_PAGE },
     { ...DEFAULT_PAGE },
     { ...DEFAULT_PAGE }
