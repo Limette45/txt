@@ -391,6 +391,8 @@ let pages = [
 let currentPage = 0;
 let chapters = [];
 let saveTimer = null;
+let isRestoringPosition = false;
+let restoreGeneration = 0;
 
 const fileInput = document.getElementById("fileInput");
 const main = document.getElementById("main");
@@ -459,6 +461,8 @@ function savePages() {
 }
 
 function saveCurrentPosition() {
+    if (isRestoringPosition) return;
+
     const page = pages[currentPage];
     const sections = document.querySelectorAll(".chapter-section");
     const mainRect = main.getBoundingClientRect();
@@ -500,6 +504,8 @@ function saveCurrentPosition() {
 }
 
 function scheduleSave() {
+    if (isRestoringPosition) return;
+
     clearTimeout(saveTimer);
 
     saveTimer = setTimeout(() => {
@@ -509,11 +515,16 @@ function scheduleSave() {
 
 function restoreReadingPosition() {
     const page = pages[currentPage];
+    const generation = ++restoreGeneration;
+
+    clearTimeout(saveTimer);
+    isRestoringPosition = true;
 
     const sections = document.querySelectorAll(".chapter-section");
 
     if (!sections.length) {
         main.scrollTop = 0;
+        isRestoringPosition = false;
         return;
     }
 
@@ -529,24 +540,60 @@ function restoreReadingPosition() {
         behavior: "instant"
     });
 
-    requestAnimationFrame(() => {
+    const originalContentVisibility = section.style.contentVisibility;
+
+    section.style.contentVisibility = "visible";
+
+    let previousHeight = -1;
+    let stableFrames = 0;
+    let totalFrames = 0;
+
+    function waitForStableHeight() {
+        if (generation !== restoreGeneration) return;
+
+        const currentHeight = section.getBoundingClientRect().height;
+
+        if (Math.abs(currentHeight - previousHeight) < 0.5) {
+            stableFrames++;
+        } else {
+            stableFrames = 0;
+        }
+
+        previousHeight = currentHeight;
+        totalFrames++;
+
+        if (stableFrames < 3 && totalFrames < 30) {
+            requestAnimationFrame(waitForStableHeight);
+            return;
+        }
+
+        const mainRect = main.getBoundingClientRect();
+        const sectionRect = section.getBoundingClientRect();
+
+        const referenceY = mainRect.top + 160;
+
+        const targetOffset =
+            (page.chapterRatio || 0) * currentHeight;
+
+        main.scrollTop +=
+            sectionRect.top -
+            referenceY +
+            targetOffset;
+
+        section.style.contentVisibility = originalContentVisibility;
+
         requestAnimationFrame(() => {
-            const mainRect = main.getBoundingClientRect();
-            const sectionRect = section.getBoundingClientRect();
-
-            const referenceY = mainRect.top + 160;
-
-            const targetOffset =
-                (page.chapterRatio || 0) * section.offsetHeight;
-
-            main.scrollTop +=
-                sectionRect.top -
-                referenceY +
-                targetOffset;
+            if (generation !== restoreGeneration) return;
 
             updateActiveChapter();
+
+            isRestoringPosition = false;
+
+            page.scrollTop = main.scrollTop;
         });
-    });
+    }
+
+    requestAnimationFrame(waitForStableHeight);
 }
 
 function switchPage(pageIndex) {
@@ -576,6 +623,9 @@ function renderPage() {
         : `Page ${currentPage + 1} — No file loaded`;
 
     if (!page.text) {
+        restoreGeneration++;
+        isRestoringPosition = false;
+
         chapters = [];
         chapterList.innerHTML = "";
 
@@ -736,6 +786,9 @@ fileInput.addEventListener("change", event => {
     const reader = new FileReader();
 
     reader.onload = () => {
+        restoreGeneration++;
+        isRestoringPosition = false;
+
         pages[currentPage] = {
             text: String(reader.result || ""),
             fileName: file.name,
@@ -807,6 +860,8 @@ document.getElementById("increaseFont")
     });
 
 main.addEventListener("scroll", () => {
+    if (isRestoringPosition) return;
+
     scheduleSave();
     updateActiveChapter();
 });
