@@ -207,6 +207,7 @@ main {
     padding: 25px;
     background: #ffffff;
     color: #000000;
+    scroll-behavior: smooth;
 }
 
 #readerTitle {
@@ -229,8 +230,6 @@ main {
 .chapter-section {
     margin-bottom: 35px;
     scroll-margin-top: 15px;
-    content-visibility: auto;
-    contain-intrinsic-size: 1px 800px;
 }
 
 .chapter-heading {
@@ -376,8 +375,6 @@ const DEFAULT_PAGE = {
     text: "",
     fileName: "",
     scrollTop: 0,
-    chapterIndex: 0,
-    chapterRatio: 0,
     fontSize: 18
 };
 
@@ -391,8 +388,6 @@ let pages = [
 let currentPage = 0;
 let chapters = [];
 let saveTimer = null;
-let isRestoringPosition = false;
-let restoreGeneration = 0;
 
 const fileInput = document.getElementById("fileInput");
 const main = document.getElementById("main");
@@ -418,14 +413,6 @@ function loadSavedPages() {
                     text: typeof item.text === "string" ? item.text : "",
                     fileName: item.fileName || "",
                     scrollTop: Number(item.scrollTop) || 0,
-                    chapterIndex: Math.max(
-                        0,
-                        Number(item.chapterIndex) || 0
-                    ),
-                    chapterRatio: Math.min(
-                        1,
-                        Math.max(0, Number(item.chapterRatio) || 0)
-                    ),
                     fontSize: Math.min(
                         36,
                         Math.max(12, Number(item.fontSize) || 18)
@@ -461,139 +448,17 @@ function savePages() {
 }
 
 function saveCurrentPosition() {
-    if (isRestoringPosition) return;
-
-    const page = pages[currentPage];
-    const sections = document.querySelectorAll(".chapter-section");
-    const mainRect = main.getBoundingClientRect();
-    const referenceY = mainRect.top + 160;
-
-    let activeIndex = 0;
-    let activeSection = sections[0];
-
-    sections.forEach((section, index) => {
-        const rect = section.getBoundingClientRect();
-
-        if (rect.top <= referenceY) {
-            activeIndex = index;
-            activeSection = section;
-        }
-    });
-
-    if (activeSection) {
-        const rect = activeSection.getBoundingClientRect();
-
-        page.chapterIndex = activeIndex;
-
-        page.chapterRatio = Math.min(
-            1,
-            Math.max(
-                0,
-                (referenceY - rect.top) / Math.max(1, rect.height)
-            )
-        );
-    } else {
-        page.chapterIndex = 0;
-        page.chapterRatio = 0;
-    }
-
-    page.scrollTop = main.scrollTop;
-    page.fontSize = currentFontSize;
-
+    pages[currentPage].scrollTop = main.scrollTop;
+    pages[currentPage].fontSize = currentFontSize;
     savePages();
 }
 
 function scheduleSave() {
-    if (isRestoringPosition) return;
-
     clearTimeout(saveTimer);
 
     saveTimer = setTimeout(() => {
         saveCurrentPosition();
     }, 300);
-}
-
-function restoreReadingPosition() {
-    const page = pages[currentPage];
-    const generation = ++restoreGeneration;
-
-    clearTimeout(saveTimer);
-    isRestoringPosition = true;
-
-    const sections = document.querySelectorAll(".chapter-section");
-
-    if (!sections.length) {
-        main.scrollTop = 0;
-        isRestoringPosition = false;
-        return;
-    }
-
-    const index = Math.min(
-        Math.max(0, page.chapterIndex || 0),
-        sections.length - 1
-    );
-
-    const section = sections[index];
-
-    section.scrollIntoView({
-        block: "start",
-        behavior: "instant"
-    });
-
-    const originalContentVisibility = section.style.contentVisibility;
-
-    section.style.contentVisibility = "visible";
-
-    let previousHeight = -1;
-    let stableFrames = 0;
-    let totalFrames = 0;
-
-    function waitForStableHeight() {
-        if (generation !== restoreGeneration) return;
-
-        const currentHeight = section.getBoundingClientRect().height;
-
-        if (Math.abs(currentHeight - previousHeight) < 0.5) {
-            stableFrames++;
-        } else {
-            stableFrames = 0;
-        }
-
-        previousHeight = currentHeight;
-        totalFrames++;
-
-        if (stableFrames < 3 && totalFrames < 30) {
-            requestAnimationFrame(waitForStableHeight);
-            return;
-        }
-
-        const mainRect = main.getBoundingClientRect();
-        const sectionRect = section.getBoundingClientRect();
-
-        const referenceY = mainRect.top + 160;
-
-        const targetOffset =
-            (page.chapterRatio || 0) * currentHeight;
-
-        main.scrollTop +=
-            sectionRect.top -
-            referenceY +
-            targetOffset;
-
-        section.style.contentVisibility = originalContentVisibility;
-
-        requestAnimationFrame(() => {
-            if (generation !== restoreGeneration) return;
-
-            updateActiveChapter();
-
-            isRestoringPosition = false;
-
-            page.scrollTop = main.scrollTop;
-        });
-    }
-
-    requestAnimationFrame(waitForStableHeight);
 }
 
 function switchPage(pageIndex) {
@@ -623,9 +488,6 @@ function renderPage() {
         : `Page ${currentPage + 1} — No file loaded`;
 
     if (!page.text) {
-        restoreGeneration++;
-        isRestoringPosition = false;
-
         chapters = [];
         chapterList.innerHTML = "";
 
@@ -643,7 +505,8 @@ function renderPage() {
     renderChapters();
 
     requestAnimationFrame(() => {
-        restoreReadingPosition();
+        main.scrollTop = page.scrollTop;
+        updateActiveChapter();
     });
 }
 
@@ -786,15 +649,10 @@ fileInput.addEventListener("change", event => {
     const reader = new FileReader();
 
     reader.onload = () => {
-        restoreGeneration++;
-        isRestoringPosition = false;
-
         pages[currentPage] = {
             text: String(reader.result || ""),
             fileName: file.name,
             scrollTop: 0,
-            chapterIndex: 0,
-            chapterRatio: 0,
             fontSize: pages[currentPage].fontSize || 18
         };
 
@@ -860,8 +718,6 @@ document.getElementById("increaseFont")
     });
 
 main.addEventListener("scroll", () => {
-    if (isRestoringPosition) return;
-
     scheduleSave();
     updateActiveChapter();
 });
