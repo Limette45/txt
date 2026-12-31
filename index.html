@@ -376,6 +376,8 @@ const DEFAULT_PAGE = {
     text: "",
     fileName: "",
     scrollTop: 0,
+    chapterIndex: 0,
+    chapterRatio: 0,
     fontSize: 18
 };
 
@@ -414,6 +416,14 @@ function loadSavedPages() {
                     text: typeof item.text === "string" ? item.text : "",
                     fileName: item.fileName || "",
                     scrollTop: Number(item.scrollTop) || 0,
+                    chapterIndex: Math.max(
+                        0,
+                        Number(item.chapterIndex) || 0
+                    ),
+                    chapterRatio: Math.min(
+                        1,
+                        Math.max(0, Number(item.chapterRatio) || 0)
+                    ),
                     fontSize: Math.min(
                         36,
                         Math.max(12, Number(item.fontSize) || 18)
@@ -449,8 +459,43 @@ function savePages() {
 }
 
 function saveCurrentPosition() {
-    pages[currentPage].scrollTop = main.scrollTop;
-    pages[currentPage].fontSize = currentFontSize;
+    const page = pages[currentPage];
+    const sections = document.querySelectorAll(".chapter-section");
+    const mainRect = main.getBoundingClientRect();
+    const referenceY = mainRect.top + 160;
+
+    let activeIndex = 0;
+    let activeSection = sections[0];
+
+    sections.forEach((section, index) => {
+        const rect = section.getBoundingClientRect();
+
+        if (rect.top <= referenceY) {
+            activeIndex = index;
+            activeSection = section;
+        }
+    });
+
+    if (activeSection) {
+        const rect = activeSection.getBoundingClientRect();
+
+        page.chapterIndex = activeIndex;
+
+        page.chapterRatio = Math.min(
+            1,
+            Math.max(
+                0,
+                (referenceY - rect.top) / Math.max(1, rect.height)
+            )
+        );
+    } else {
+        page.chapterIndex = 0;
+        page.chapterRatio = 0;
+    }
+
+    page.scrollTop = main.scrollTop;
+    page.fontSize = currentFontSize;
+
     savePages();
 }
 
@@ -460,6 +505,48 @@ function scheduleSave() {
     saveTimer = setTimeout(() => {
         saveCurrentPosition();
     }, 300);
+}
+
+function restoreReadingPosition() {
+    const page = pages[currentPage];
+
+    const sections = document.querySelectorAll(".chapter-section");
+
+    if (!sections.length) {
+        main.scrollTop = 0;
+        return;
+    }
+
+    const index = Math.min(
+        Math.max(0, page.chapterIndex || 0),
+        sections.length - 1
+    );
+
+    const section = sections[index];
+
+    section.scrollIntoView({
+        block: "start",
+        behavior: "instant"
+    });
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            const mainRect = main.getBoundingClientRect();
+            const sectionRect = section.getBoundingClientRect();
+
+            const referenceY = mainRect.top + 160;
+
+            const targetOffset =
+                (page.chapterRatio || 0) * section.offsetHeight;
+
+            main.scrollTop +=
+                sectionRect.top -
+                referenceY +
+                targetOffset;
+
+            updateActiveChapter();
+        });
+    });
 }
 
 function switchPage(pageIndex) {
@@ -506,8 +593,7 @@ function renderPage() {
     renderChapters();
 
     requestAnimationFrame(() => {
-        main.scrollTop = page.scrollTop;
-        updateActiveChapter();
+        restoreReadingPosition();
     });
 }
 
@@ -654,6 +740,8 @@ fileInput.addEventListener("change", event => {
             text: String(reader.result || ""),
             fileName: file.name,
             scrollTop: 0,
+            chapterIndex: 0,
+            chapterRatio: 0,
             fontSize: pages[currentPage].fontSize || 18
         };
 
